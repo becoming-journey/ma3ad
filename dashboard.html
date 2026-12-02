@@ -112,7 +112,17 @@ async function init(){
   const {data}=await sb.auth.getSession();
   if(!data.session){location.href='index.html';return;}
   uid=data.session.user.id;
-  const {data:pr,error}=await sb.from('priests').select('*').eq('id',uid).single();
+  let {data:pr,error}=await sb.from('priests').select('*').eq('id',uid).maybeSingle();
+  if(!error&&!pr){
+    const um=data.session.user.user_metadata||{};
+    const nm=(um.display_name||data.session.user.email.split('@')[0]).trim();
+    const chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    for(let t=0;t<6&&!pr;t++){
+      let code='';for(let i=0;i<6;i++)code+=chars[Math.floor(Math.random()*chars.length)];
+      const r=await sb.from('priests').insert({id:uid,display_name:nm,code}).select().maybeSingle();
+      if(r.data)pr=r.data;
+    }
+  }
   if(error||!pr){document.getElementById('hello').textContent='حسابك بلا ملف كاهن';
     return;}
   myCode=pr.code;
