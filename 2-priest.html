@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>صفحة أبونا</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#faf6ef; --card:#fffdf8; --ink:#3a2c22; --muted:#8a7a6a;
+  --gold:#b8893b; --gold-deep:#9a6f28; --maroon:#6b2d2d; --maroon-deep:#532222;
+  --line:#e8ddcc; --ok:#2e7d4f; --err:#b3372f;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.7}
+.band{height:6px;background:linear-gradient(90deg,var(--maroon),var(--gold),var(--maroon))}
+.wrap{max-width:560px;margin:0 auto;padding:24px 16px 64px}
+.cross{text-align:center;font-size:30px;color:var(--gold);margin-top:10px}
+h1{font-family:'Amiri',serif;text-align:center;font-size:30px;color:var(--maroon);margin:2px 0}
+.sub{text-align:center;color:var(--muted);font-size:14px;margin-bottom:20px}
+.privacy{background:#f4ecdc;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13px;color:var(--muted);margin-bottom:18px;text-align:center}
+.daycard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 2px 14px rgba(107,45,45,.06);margin-bottom:16px}
+.daycard h3{color:var(--maroon);font-size:17px}
+.window{font-size:14px;color:var(--muted);margin-bottom:10px}
+.taken{display:inline-block;background:#efe7d8;color:var(--muted);border-radius:8px;padding:3px 10px;font-size:13px;margin:2px 4px 6px 0}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input,select{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:15px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:none;border-color:var(--gold)}
+button.btn{display:block;width:100%;margin-top:14px;padding:13px;border:none;border-radius:10px;background:var(--maroon);color:#fff;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer}
+button.btn:hover{background:var(--maroon-deep)}
+button.btn.wa{background:#1fa855} button.btn.wa:hover{background:#178a45}
+.msg{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600}
+.msg.err{background:#fdeceb;color:var(--err);border:1px solid #f2c9c5}
+.done{background:#e9f6ee;border:1px solid #c4e6d2;border-radius:14px;padding:18px;text-align:center}
+.done h3{color:var(--ok);margin-bottom:6px}
+.empty{text-align:center;color:var(--muted);padding:30px 0;font-size:15px}
+.footer{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
+a{color:var(--maroon)}
+</style>
+</head>
+<body>
+<div class="band"></div>
+<div class="wrap">
+  <div class="cross">☦</div>
+  <h1 id="priestName">…</h1>
+  <p class="sub">مواعيد الاعتراف المتاحة — <span id="brand">ميعاد</span></p>
+  <div class="privacy">🔒 خصوصيتك محفوظة: لا يستطيع أحد رؤية اسمك أو حجزك سوى أبونا نفسه. الأوقات المحجوزة تظهر للجميع بدون أسماء.</div>
+  <div id="days"></div>
+  <p class="footer">☦ <span class="brand-foot">ميعاد</span></p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+document.getElementById('brand').textContent=APP_CONFIG.BRAND_NAME;
+document.querySelectorAll('.brand-foot').forEach(e=>e.textContent=APP_CONFIG.BRAND_NAME);
+const sb=supabase.createClient(APP_CONFIG.SUPABASE_URL,APP_CONFIG.SUPABASE_ANON_KEY);
+const code=new URLSearchParams(location.search).get('code');
+const daysEl=document.getElementById('days');
+const AR_DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const AR_MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+
+function fmtTime(t){ // "19:00" -> "7:00 م"
+  let[h,m]=t.split(':').map(Number);const ap=h>=12?'م':'ص';h=h%12||12;
+  return h+':'+String(m).padStart(2,'0')+' '+ap;
+}
+function toMin(t){const[a,b]=t.split(':').map(Number);return a*60+b;}
+function toT(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
+function fmtDate(d){return AR_DAYS[d.getDay()]+' '+d.getDate()+' '+AR_MONTHS[d.getMonth()];}
+function isoDate(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+
+async function load(){
+  if(!code){daysEl.innerHTML='<p class="empty">الكود غير موجود في الرابط.</p>';return;}
+  const {data:profile}=await sb.rpc('get_priest_profile',{p_code:code});
+  if(!profile){daysEl.innerHTML='<p class="empty">هذا الكود غير صحيح. تأكد من الكود أو الرابط مع أبونا.</p>';
+    document.getElementById('priestName').textContent='غير معروف';return;}
+  document.getElementById('priestName').textContent=profile.display_name;
+  document.title=profile.display_name+' — '+APP_CONFIG.BRAND_NAME;
+
+  const {data:sched,error}=await sb.rpc('get_priest_schedule',{p_code:code});
+  if(error||!sched){daysEl.innerHTML='<p class="empty">حصل خطأ في تحميل المواعيد، حاول مرة أخرى.</p>';return;}
+  const windows=sched.windows||[], bookings=sched.bookings||[];
+  if(!windows.length){daysEl.innerHTML='<p class="empty">أبونا لم يحدّد مواعيد متاحة حتى الآن.</p>';return;}
+
+  // ابنِ قائمة الأيام القادمة المطابقة لأي يوم أسبوعي متاح
+  const today=new Date();today.setHours(0,0,0,0);
+  let html='';
+  for(let i=0;i<APP_CONFIG.BOOKING_DAYS_AHEAD;i++){
+    const d=new Date(today);d.setDate(d.getDate()+i);
+    const wins=windows.filter(w=>w.weekday===d.getDay());
+    for(const w of wins){
+      const dayBookings=bookings.filter(b=>b.booking_date===isoDate(d));
+      const wid='w_'+isoDate(d)+'_'+w.start_time.replace(':','');
+      html+=`<div class="daycard"><h3>${fmtDate(d)}</h3>
+        <div class="window">المتاح: من ${fmtTime(w.start_time)} إلى ${fmtTime(w.end_time)}</div>
+        ${dayBookings.map(b=>`<span class="taken">محجوز ${fmtTime(b.start_time)}–${fmtTime(b.end_time)}</span>`).join('')}
+        <label>وقت البداية</label><select class="startSel" data-w="${wid}"></select>
+        <label>المدة</label><select class="durSel" data-w="${wid}">
+          <option value="30">٣٠ دقيقة</option><option value="60">ساعة</option></select>
+        <label>اسمك</label><input class="nameIn" data-w="${wid}" placeholder="اكتب اسمك">
+        <button class="btn bookBtn" data-w="${wid}" data-date="${isoDate(d)}" data-ws="${w.start_time}" data-we="${w.end_time}">احجز هذا الميعاد</button>
+        <div class="result" data-w="${wid}"></div>
+      </div>`;
+    }
+  }
+  if(!html){daysEl.innerHTML='<p class="empty">لا توجد مواعيد متاحة في الأيام القادمة.</p>';return;}
+  daysEl.innerHTML=html;
+
+  function bookedFor(dateStr){return bookings.filter(b=>b.booking_date===dateStr)
+    .map(b=>[toMin(b.start_time),toMin(b.end_time)]);}
+  function refreshStarts(wid){
+    const sel=daysEl.querySelector(`.startSel[data-w="${wid}"]`);
+    const dur=Number(daysEl.querySelector(`.durSel[data-w="${wid}"]`).value);
+    const btn=daysEl.querySelector(`.bookBtn[data-w="${wid}"]`);
+    const ws=toMin(btn.dataset.ws), we=toMin(btn.dataset.we), taken=bookedFor(btn.dataset.date);
+    sel.innerHTML='';
+    const now=new Date();
+    const isToday=btn.dataset.date===isoDate(now);
+    const nowMin=now.getHours()*60+now.getMinutes();
+    for(let s=ws;s+dur<=we;s+=APP_CONFIG.SLOT_STEP_MINUTES){
+      if(isToday&&s<=nowMin)continue;
+      const clash=taken.some(([bs,be])=>s<be&&s+dur>bs);
+      if(clash)continue;
+      const o=document.createElement('option');o.value=toT(s);o.textContent=fmtTime(toT(s));sel.appendChild(o);
+    }
+    if(!sel.options.length){const o=document.createElement('option');o.textContent='لا توجد أوقات متاحة بهذه المدة';o.value='';sel.appendChild(o);}
+  }
+  daysEl.querySelectorAll('.startSel').forEach(sel=>refreshStarts(sel.dataset.w));
+  daysEl.querySelectorAll('.durSel').forEach(sel=>sel.addEventListener('change',()=>refreshStarts(sel.dataset.w)));
+
+  daysEl.querySelectorAll('.bookBtn').forEach(btn=>btn.addEventListener('click',async()=>{
+    const wid=btn.dataset.w;
+    const res=daysEl.querySelector(`.result[data-w="${wid}"]`);
+    const start=daysEl.querySelector(`.startSel[data-w="${wid}"]`).value;
+    const dur=Number(daysEl.querySelector(`.durSel[data-w="${wid}"]`).value);
+    const name=daysEl.querySelector(`.nameIn[data-w="${wid}"]`).value.trim();
+    if(!start){res.className='msg err';res.textContent='لا يوجد وقت متاح بهذه المدة في هذا اليوم.';return;}
+    if(!name){res.className='msg err';res.textContent='اكتب اسمك الأول.';return;}
+    btn.disabled=true;btn.textContent='جارٍ الحجز…';
+    const end=toT(toMin(start)+dur);
+    const {data,error}=await sb.rpc('create_booking',{
+      p_code:code,p_date:btn.dataset.date,p_start:start,p_end:end,p_name:name});
+    btn.disabled=false;btn.textContent='احجز هذا الميعاد';
+    if(error||!data||data.ok!==true){
+      res.className='msg err';
+      res.textContent=(data&&data.error)||'تعذّر الحجز، ربما حجزه شخص آخر للتو. حدّث الصفحة وحاول مرة أخرى.';
+      return;
+    }
+    const d=new Date(btn.dataset.date+'T00:00:00');
+    const card=btn.closest('.daycard');
+    let waHtml='';
+    if(data.whatsapp){
+      const msg='السلام والبركة، أنا '+name+'. حجزت ميعاد اعتراف '+fmtDate(d)+' من الساعة '+fmtTime(start)+' إلى '+fmtTime(end)+'.';
+      waHtml=`<a href="https://wa.me/${encodeURIComponent(data.whatsapp)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">
+        <button class="btn wa">أرسل تأكيدًا لأبونا على واتساب</button></a>`;
+    }
+    card.innerHTML=`<div class="done"><h3>✔ تم الحجز</h3>
+      <p>حجزت ميعادك ${fmtDate(d)} من ${fmtTime(start)} إلى ${fmtTime(end)}.</p>
+      <p style="color:var(--muted);font-size:14px;margin-top:6px">احضر قبل ميعادك بقليل. لا يرى هذا الحجز أحد سوى أبونا.</p>
+      ${waHtml}</div>`;
+  }));
+}
+load();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
