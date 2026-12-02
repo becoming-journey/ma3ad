@@ -110,3 +110,9 @@ end $$;
 grant execute on function public.get_priest_profile(text) to anon, authenticated;
 grant execute on function public.get_priest_schedule(text) to anon, authenticated;
 grant execute on function public.create_booking(text, date, time, time, text) to anon, authenticated;
+
+-- table privileges for the API roles (RLS still restricts rows)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.priests to authenticated;
+grant select, insert, update, delete on public.availability to authenticated;
+grant select, delete on public.bookings to authenticated;
