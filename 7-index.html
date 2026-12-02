@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ميعاد</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#faf6ef; --card:#fffdf8; --ink:#3a2c22; --muted:#8a7a6a;
+  --gold:#b8893b; --gold-deep:#9a6f28; --maroon:#6b2d2d; --maroon-deep:#532222;
+  --line:#e8ddcc; --ok:#2e7d4f; --err:#b3372f;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.7}
+.band{height:6px;background:linear-gradient(90deg,var(--maroon),var(--gold),var(--maroon))}
+.wrap{max-width:520px;margin:0 auto;padding:24px 16px 64px}
+.cross{text-align:center;font-size:34px;color:var(--gold);margin-top:10px}
+h1.brand{font-family:'Amiri',serif;text-align:center;font-size:34px;color:var(--maroon);margin:4px 0 2px}
+.tagline{text-align:center;color:var(--muted);font-size:15px;margin-bottom:28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 2px 14px rgba(107,45,45,.06);margin-bottom:18px}
+.card h2{font-size:19px;color:var(--maroon);margin-bottom:4px}
+.card p.sub{color:var(--muted);font-size:14px;margin-bottom:14px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+input,select{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:15px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:none;border-color:var(--gold)}
+button.btn{display:block;width:100%;margin-top:16px;padding:13px;border:none;border-radius:10px;background:var(--maroon);color:#fff;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer}
+button.btn:hover{background:var(--maroon-deep)}
+button.btn.gold{background:var(--gold)} button.btn.gold:hover{background:var(--gold-deep)}
+button.btn.ghost{background:transparent;color:var(--maroon);border:1.5px solid var(--maroon)}
+.tabs{display:flex;gap:8px;margin-bottom:6px}
+.tabs button{flex:1;padding:9px;border:1.5px solid var(--line);background:transparent;border-radius:10px;font-family:inherit;font-size:15px;font-weight:700;color:var(--muted);cursor:pointer}
+.tabs button.on{background:var(--gold);border-color:var(--gold);color:#fff}
+.msg{display:none;margin-top:12px;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600}
+.msg.err{display:block;background:#fdeceb;color:var(--err);border:1px solid #f2c9c5}
+.msg.ok{display:block;background:#e9f6ee;color:var(--ok);border:1px solid #c4e6d2}
+.hint{font-size:13px;color:var(--muted);margin-top:10px;text-align:center}
+.footer{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
+.divider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin:20px 0}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--line)}
+</style>
+</head>
+<body>
+<div class="band"></div>
+<div class="wrap">
+  <div class="cross">☦</div>
+  <h1 class="brand" id="brand">ميعاد</h1>
+  <p class="tagline">حجز ميعاد مع أبونا بخصوصية تامة</p>
+
+  <div class="card" id="visitorCard">
+    <h2>عندك كود أبونا؟</h2>
+    <p class="sub">اكتب الكود اللي أبونا شاركه معاك عشان تشوف مواعيده المتاحة وتحجز</p>
+    <label for="codeInput">كود أبونا</label>
+    <input id="codeInput" inputmode="latin" placeholder="مثال: AB3K9Q" autocomplete="off">
+    <button class="btn gold" id="goBtn">افتح صفحة أبونا</button>
+    <div class="msg err" id="codeErr"></div>
+  </div>
+
+  <div class="divider">أو</div>
+
+  <div class="card">
+    <h2>أنا كاهن</h2>
+    <p class="sub">سجّل دخولك أو أنشئ حسابك وحدّد مواعيد اعترافك الأسبوعية</p>
+    <div class="tabs">
+      <button id="tabLogin" class="on">تسجيل الدخول</button>
+      <button id="tabSignup">حساب جديد</button>
+    </div>
+
+    <form id="loginForm">
+      <label for="liEmail">البريد الإلكتروني</label>
+      <input id="liEmail" type="email" required autocomplete="email">
+      <label for="liPass">كلمة المرور</label>
+      <input id="liPass" type="password" required autocomplete="current-password">
+      <button class="btn" type="submit">ادخل</button>
+      <div class="msg err" id="liErr"></div>
+    </form>
+
+    <form id="signupForm" style="display:none">
+      <label for="suName">اسمك (كما يظهر للناس)</label>
+      <input id="suName" placeholder="مثال: أبونا مينا" required>
+      <label for="suEmail">البريد الإلكتروني</label>
+      <input id="suEmail" type="email" required autocomplete="email">
+      <label for="suPass">كلمة المرور (٦ أحرف على الأقل)</label>
+      <input id="suPass" type="password" minlength="6" required autocomplete="new-password">
+      <button class="btn" type="submit">أنشئ حسابك</button>
+      <div class="msg err" id="suErr"></div>
+    </form>
+  </div>
+
+  <p class="footer">☦ <span class="brand-foot">ميعاد</span> — خدمة مجانية لكنائسنا</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+document.getElementById('brand').textContent = APP_CONFIG.BRAND_NAME;
+document.title = APP_CONFIG.BRAND_NAME;
+document.querySelectorAll('.brand-foot').forEach(e=>e.textContent=APP_CONFIG.BRAND_NAME);
+const sb = supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_ANON_KEY);
+
+// لو الكاهن مسجل دخوله بالفعل، خذه للوحة التحكم
+sb.auth.getSession().then(({data})=>{ if(data.session) location.href='dashboard.html'; });
+
+function showErr(id,txt){const e=document.getElementById(id);e.textContent=txt;e.className='msg err';}
+
+document.getElementById('goBtn').addEventListener('click',()=>{
+  const c=document.getElementById('codeInput').value.trim().toUpperCase();
+  if(!c){showErr('codeErr','اكتب الكود الأول');return;}
+  location.href='priest.html?code='+encodeURIComponent(c);
+});
+document.getElementById('codeInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('goBtn').click();}});
+
+const tabLogin=document.getElementById('tabLogin'), tabSignup=document.getElementById('tabSignup');
+tabLogin.onclick=()=>{tabLogin.classList.add('on');tabSignup.classList.remove('on');
+  document.getElementById('loginForm').style.display='block';document.getElementById('signupForm').style.display='none';};
+tabSignup.onclick=()=>{tabSignup.classList.add('on');tabLogin.classList.remove('on');
+  document.getElementById('signupForm').style.display='block';document.getElementById('loginForm').style.display='none';};
+
+document.getElementById('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const {error}=await sb.auth.signInWithPassword({
+    email:document.getElementById('liEmail').value.trim(),
+    password:document.getElementById('liPass').value});
+  if(error){showErr('liErr',error.message==='Invalid login credentials'?'البريد أو كلمة المرور غير صحيحة':error.message);return;}
+  location.href='dashboard.html';
+});
+
+document.getElementById('signupForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const name=document.getElementById('suName').value.trim();
+  const email=document.getElementById('suEmail').value.trim();
+  const pass=document.getElementById('suPass').value;
+  const {data,error}=await sb.auth.signUp({email,password:pass});
+  if(error){showErr('suErr',error.message.includes('already registered')?'هذا البريد مسجّل بالفعل، جرّب تسجيل الدخول':error.message);return;}
+  if(!data.session){showErr('suErr','تم إنشاء الحساب، سجّل دخولك الآن');return;}
+  // توليد كود مشاركة فريد
+  const chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let inserted=false,tries=0;
+  while(!inserted&&tries<6){
+    tries++;
+    let code='';for(let i=0;i<6;i++)code+=chars[Math.floor(Math.random()*chars.length)];
+    const {error:insErr}=await sb.from('priests').insert({id:data.user.id,display_name:name,code});
+    if(!insErr)inserted=true;
+    else if(insErr.code!=='23505'){showErr('suErr','حصل خطأ أثناء إنشاء الملف: '+insErr.message);return;}
+  }
+  if(!inserted){showErr('suErr','تعذّر توليد كود، حاول مرة أخرى');return;}
+  location.href='dashboard.html';
+});
+
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
