@@ -131,7 +131,7 @@ document.getElementById('signupForm').addEventListener('submit',async e=>{
   const name=document.getElementById('suName').value.trim();
   const email=document.getElementById('suEmail').value.trim();
   const pass=document.getElementById('suPass').value;
-  const {data,error}=await sb.auth.signUp({email,password:pass});
+  const {data,error}=await sb.auth.signUp({email,password:pass,options:{data:{display_name:name}}});
   if(error){showErr('suErr',error.message.includes('already registered')?'هذا البريد مسجّل بالفعل، جرّب تسجيل الدخول':error.message);return;}
   if(!data.session){showErr('suErr','تم إنشاء الحساب، سجّل دخولك الآن');return;}
   // توليد كود مشاركة فريد
