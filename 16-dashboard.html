@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة التحكم — ميعاد</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#faf6ef; --card:#fffdf8; --ink:#3a2c22; --muted:#8a7a6a;
+  --gold:#b8893b; --gold-deep:#9a6f28; --maroon:#6b2d2d; --maroon-deep:#532222;
+  --line:#e8ddcc; --ok:#2e7d4f; --err:#b3372f;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.7}
+.band{height:6px;background:linear-gradient(90deg,var(--maroon),var(--gold),var(--maroon))}
+.wrap{max-width:620px;margin:0 auto;padding:24px 16px 64px}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin:14px 0 20px}
+h1{font-family:'Amiri',serif;font-size:26px;color:var(--maroon)}
+.logout{background:transparent;border:1.5px solid var(--line);border-radius:10px;padding:7px 14px;font-family:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 2px 14px rgba(107,45,45,.06);margin-bottom:16px}
+.card h2{font-size:18px;color:var(--maroon);margin-bottom:4px}
+.card p.sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input,select{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:15px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:none;border-color:var(--gold)}
+button.btn{display:block;width:100%;margin-top:14px;padding:12px;border:none;border-radius:10px;background:var(--maroon);color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
+button.btn:hover{background:var(--maroon-deep)}
+button.small{width:auto;display:inline-block;margin:0;padding:6px 14px;font-size:13px;border:none;border-radius:8px;background:var(--gold);color:#fff;font-family:inherit;font-weight:700;cursor:pointer}
+button.del{background:#efe7d8;color:var(--err)}
+.row{display:flex;gap:8px;align-items:end}
+.row>div{flex:1}
+.sharebox{direction:ltr;text-align:left;background:#f4ecdc;border:1px dashed var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;word-break:break-all;margin-top:8px}
+.codeBig{font-size:26px;font-weight:900;letter-spacing:3px;color:var(--maroon);text-align:center;direction:ltr}
+.item{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:9px 0;font-size:14px}
+.item:last-child{border-bottom:none}
+.bkName{font-weight:700;color:var(--maroon)}
+.msg{margin-top:10px;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600}
+.msg.err{background:#fdeceb;color:var(--err);border:1px solid #f2c9c5}
+.msg.ok{background:#e9f6ee;color:var(--ok);border:1px solid #c4e6d2}
+.empty{color:var(--muted);font-size:14px;text-align:center;padding:8px 0}
+.wdHead{color:var(--gold-deep);font-weight:900;font-size:14px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="band"></div>
+<div class="wrap">
+  <div class="topbar">
+    <h1 id="hello">…</h1>
+    <button class="logout" id="logoutBtn">خروج</button>
+  </div>
+
+  <div class="card">
+    <h2>رابطك الشخصي</h2>
+    <p class="sub">شارك هذا الرابط أو الكود مع الناس، وكل واحد يحجز ميعاده بنفسه. لا يرى الزوّار حجوزات بعضهم.</p>
+    <div class="codeBig" id="codeBig">—</div>
+    <div class="sharebox" id="shareLink">—</div>
+    <button class="btn" id="copyLink" style="margin-top:10px">انسخ الرابط</button>
+    <div class="msg ok" id="copyOk" style="display:none">تم نسخ الرابط ✔</div>
+  </div>
+
+  <div class="card">
+    <h2>بياناتك</h2>
+    <label for="pName">اسمك الظاهر للناس</label>
+    <input id="pName">
+    <label for="pWa">رقم واتساب (اختياري — بالكود الدولي بدون + مثل 2010xxxxxxxx)</label>
+    <input id="pWa" inputmode="numeric" dir="ltr" style="text-align:left" placeholder="2010xxxxxxxx">
+    <p class="sub">لو أضفته، تظهر للحاجز بعد الحجز مباشرة رسالة واتساب جاهزة يرسلها لك.</p>
+    <button class="btn" id="saveProfile">احفظ البيانات</button>
+    <div class="msg ok" id="profOk" style="display:none">تم الحفظ ✔</div>
+    <div class="msg err" id="profErr" style="display:none"></div>
+  </div>
+
+  <div class="card">
+    <h2>مواعيدك الأسبوعية</h2>
+    <p class="sub">حدّد الأوقات المتاحة كل أسبوع، والناس تحجز داخلها (مثال: متاح ٧–١٠ مساءً، يحجز الشخص ٧–٨)</p>
+    <div class="row">
+      <div><label>اليوم</label>
+        <select id="avDay">
+          <option value="6">السبت</option><option value="0">الأحد</option><option value="1">الاثنين</option>
+          <option value="2">الثلاثاء</option><option value="3">الأربعاء</option><option value="4">الخميس</option>
+          <option value="5">الجمعة</option>
+        </select></div>
+      <div><label>من</label><input id="avStart" type="time" value="19:00"></div>
+      <div><label>إلى</label><input id="avEnd" type="time" value="22:00"></div>
+    </div>
+    <button class="btn" id="addAv">أضف هذا الموعد</button>
+    <div class="msg err" id="avErr" style="display:none"></div>
+    <div id="avList" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h2>الحجوزات القادمة</h2>
+    <p class="sub">هذه القائمة لا يراها أحد سواك</p>
+    <div id="bkList"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const sb=supabase.createClient(APP_CONFIG.SUPABASE_URL,APP_CONFIG.SUPABASE_ANON_KEY);
+const AR_DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const AR_MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function fmtTime(t){let[h,m]=t.split(':').map(Number);const ap=h>=12?'م':'ص';h=h%12||12;return h+':'+String(m).padStart(2,'0')+' '+ap;}
+let uid=null, myCode=null;
+
+function baseUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'');}
+
+async function init(){
+  const {data}=await sb.auth.getSession();
+  if(!data.session){location.href='index.html';return;}
+  uid=data.session.user.id;
+  const {data:pr,error}=await sb.from('priests').select('*').eq('id',uid).single();
+  if(error||!pr){document.getElementById('hello').textContent='حسابك بلا ملف كاهن';
+    return;}
+  myCode=pr.code;
+  document.getElementById('hello').textContent=pr.display_name;
+  document.getElementById('pName').value=pr.display_name;
+  document.getElementById('pWa').value=pr.whatsapp||'';
+  document.getElementById('codeBig').textContent=pr.code;
+  const link=baseUrl()+'priest.html?code='+pr.code;
+  document.getElementById('shareLink').textContent=link;
+  document.getElementById('copyLink').onclick=async()=>{
+    try{await navigator.clipboard.writeText(link);}catch(e){
+      const t=document.createElement('textarea');t.value=link;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();}
+    const m=document.getElementById('copyOk');m.style.display='block';setTimeout(()=>m.style.display='none',2000);};
+  loadAvailability(); loadBookings();
+}
+
+async function loadAvailability(){
+  const {data}=await sb.from('availability').select('*').eq('priest_id',uid)
+    .order('weekday').order('start_time');
+  const el=document.getElementById('avList');
+  if(!data||!data.length){el.innerHTML='<p class="empty">لم تضف مواعيد بعد.</p>';return;}
+  let html='',lastDay=-1;
+  for(const a of data){
+    if(a.weekday!==lastDay){html+=`<div class="wdHead">${AR_DAYS[a.weekday]}</div>`;lastDay=a.weekday;}
+    html+=`<div class="item"><span>${fmtTime(a.start_time)} — ${fmtTime(a.end_time)}</span>
+      <button class="small del" data-id="${a.id}">احذف</button></div>`;
+  }
+  el.innerHTML=html;
+  el.querySelectorAll('.del').forEach(b=>b.onclick=async()=>{
+    await sb.from('availability').delete().eq('id',b.dataset.id);loadAvailability();});
+}
+
+document.getElementById('addAv').onclick=async()=>{
+  const weekday=Number(document.getElementById('avDay').value);
+  const start=document.getElementById('avStart').value, end=document.getElementById('avEnd').value;
+  const err=document.getElementById('avErr');
+  if(!start||!end||end<=start){err.style.display='block';err.textContent='تأكد أن وقت النهاية بعد البداية.';return;}
+  err.style.display='none';
+  const {error}=await sb.from('availability').insert({priest_id:uid,weekday,start_time:start,end_time:end});
+  if(error){err.style.display='block';err.textContent='تعذّرت الإضافة: '+error.message;return;}
+  loadAvailability();
+};
+
+async function loadBookings(){
+  const today=new Date();const iso=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+  const {data}=await sb.from('bookings').select('*').eq('priest_id',uid)
+    .gte('booking_date',iso).order('booking_date').order('start_time');
+  const el=document.getElementById('bkList');
+  if(!data||!data.length){el.innerHTML='<p class="empty">لا توجد حجوزات قادمة.</p>';return;}
+  el.innerHTML=data.map(b=>{
+    const d=new Date(b.booking_date+'T00:00:00');
+    return `<div class="item"><span><span class="bkName">${b.visitor_name}</span><br>
+      ${AR_DAYS[d.getDay()]} ${d.getDate()} ${AR_MONTHS[d.getMonth()]} — ${fmtTime(b.start_time)} إلى ${fmtTime(b.end_time)}</span>
+      <button class="small del" data-id="${b.id}">إلغاء</button></div>`;}).join('');
+  el.querySelectorAll('.del').forEach(b=>b.onclick=async()=>{
+    if(!confirm('إلغاء هذا الحجز؟'))return;
+    await sb.from('bookings').delete().eq('id',b.dataset.id);loadBookings();});
+}
+
+document.getElementById('saveProfile').onclick=async()=>{
+  const name=document.getElementById('pName').value.trim();
+  const wa=document.getElementById('pWa').value.trim().replace(/[^0-9]/g,'');
+  const err=document.getElementById('profErr'),ok=document.getElementById('profOk');
+  err.style.display='none';ok.style.display='none';
+  if(!name){err.style.display='block';err.textContent='اكتب اسمك.';return;}
+  if(wa&&(wa.length<10||wa.length>15)){err.style.display='block';err.textContent='رقم الواتساب غير صحيح. اكتبه بالكود الدولي بدون + مثل 2010xxxxxxxx';return;}
+  const {error}=await sb.from('priests').update({display_name:name,whatsapp:wa||null}).eq('id',uid);
+  if(error){err.style.display='block';err.textContent='تعذّر الحفظ: '+error.message;return;}
+  document.getElementById('hello').textContent=name;
+  ok.style.display='block';setTimeout(()=>ok.style.display='none',2000);
+};
+
+document.getElementById('logoutBtn').onclick=async()=>{await sb.auth.signOut();location.href='index.html';};
+
+init();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
